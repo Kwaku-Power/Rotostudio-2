@@ -1,0 +1,257 @@
+(function () {
+  var box = document.getElementById("tlCells");
+  if (!box) return;
+  try { var sEl = document.getElementById("status"); if (sEl) Object.defineProperty(sEl, "textContent", { set: function () {}, get: function () { return ""; } }); } catch (e) {}
+  var st = document.createElement("style");
+  st.textContent =
+    "#tlCells{position:relative}#status{display:none!important}" +
+    ".fg-bg{position:absolute;z-index:-1;box-sizing:border-box;border-radius:14px;background:rgba(var(--t3,167,139,250),.4);pointer-events:none}" +
+    ".fg-bg.on{background:rgba(var(--t3,167,139,250),.65);box-shadow:0 0 0 2px var(--hl-ink,#5b3fb8)}" +
+    ".fg-bg.locked{background:rgba(224,100,95,.4)}.fg-bg.locked.on{background:rgba(224,100,95,.65);box-shadow:0 0 0 2px #a93a36}" +
+    "#tlCells{isolation:isolate}.tl-cell.fg-in:not(.sel){background:transparent!important;border-color:transparent!important;box-shadow:none!important}" +
+    ".fg-bar{position:absolute;z-index:6;height:24px;box-sizing:border-box;display:flex;align-items:center;gap:3px;padding:0 4px 0 10px;color:var(--hl-ink,#3b2a73);font:700 15px system-ui;cursor:pointer;overflow:hidden;user-select:none}" +
+    
+    ".fg-bar.locked{color:#7a1f1b}" +
+    ".fg-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".fg-bar input{flex:1;min-width:0;width:100%;border:0;outline:0;border-radius:4px;padding:1px 3px;font:inherit;color:#1f1235;background:#fff;user-select:text}" +
+    ".fg-bar button{flex:none;display:grid;place-items:center;width:18px;height:18px;border:0;background:transparent;color:inherit;padding:0;cursor:pointer}.fg-bar button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}" +
+    ".fg-rect{position:fixed;z-index:4000;pointer-events:none;background:rgba(0,120,215,.22);border:1px solid #0078d7}" +
+    ".tl-cell.fg-hit{outline:2px solid #0078d7;outline-offset:1px}" +
+    ".fg-edit{position:fixed;z-index:4002;box-sizing:border-box;border:2px solid var(--hl-ink,#5b3fb8);border-radius:8px;padding:0 8px;font:700 15px system-ui;color:#1f1235;background:#fff;outline:0}" +
+    ".fg-bar .fg-more{display:none}.fg-bar.on .fg-more,.fg-bar:hover .fg-more{display:grid}" +
+    ".fg-make{position:fixed;z-index:4001;border:0;border-radius:10px;padding:8px 16px;background:#1f1235;color:#fff;font:600 13px system-ui;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}";
+  document.head.appendChild(st);
+
+  var selId = null, seq = 0;
+  function newId() { return "g" + Date.now().toString(36) + (++seq); }
+  function idxOf(id) { var o = []; frames.forEach(function (f, i) { if (f._grp && f._grp.id === id) o.push(i); }); return o; }
+  function change(id, patch) {
+    var made = null;
+    frames.forEach(function (f) {
+      if (!f._grp || f._grp.id !== id) return;
+      if (!made) made = patch ? Object.assign({}, f._grp, patch) : null;
+      f._grp = made;
+    });
+    pushSnap(); renderTimeline();
+  }
+  function mark() {
+    box.querySelectorAll(".fg-bar,.fg-bg").forEach(function (b) { b.classList.toggle("on", b.dataset.g === selId); });
+  }
+  function rename(bar, g) {
+    var q = bar.getBoundingClientRect(), done = false, inp = document.createElement("input");
+    inp.className = "fg-edit"; inp.value = g.name;
+    inp.style.left = q.left + "px"; inp.style.top = q.top + "px"; inp.style.width = Math.max(150, q.width) + "px"; inp.style.height = q.height + "px";
+    document.body.appendChild(inp);
+    setTimeout(function () { inp.focus(); inp.select(); }, 0);
+    function end(save) {
+      if (done) return; done = true;
+      var v = inp.value.trim();
+      inp.remove();
+      if (save && v && v !== g.name) change(g.id, { name: v });
+    }
+    inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); });
+    inp.addEventListener("blur", function () { end(true); });
+  }
+  function renameOld(bar, g) {
+    var span = bar.querySelector(".fg-name");
+    if (!span) return;
+    var inp = document.createElement("input"), done = false;
+    inp.value = g.name;
+    bar.replaceChild(inp, span);
+    inp.focus(); inp.select();
+    function end(save) {
+      if (done) return; done = true;
+      var v = inp.value.trim();
+      if (save && v && v !== g.name) change(g.id, { name: v }); else renderTimeline();
+    }
+    inp.addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.key === "Enter") end(true);
+      if (e.key === "Escape") end(false);
+    });
+    inp.addEventListener("blur", function () { end(true); });
+  }
+  var S = function (p) { return '<svg viewBox="0 0 24 24">' + p + '</svg>'; };
+  var BODY = '<rect width="18" height="11" x="3" y="11" rx="2"/>';
+  var IC = { pen: S('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'), copy: '<svg viewBox="0 0 24 24"><use href="#i-copy"/></svg>', lock: S(BODY + '<path d="M7 11V7a5 5 0 0 1 10 0v4"/>'), unlock: S(BODY + '<path d="M7 11V7a5 5 0 0 1 9.9-1"/>'), x: S('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>') };
+  function btn(txt, title, fn) {
+    var b = document.createElement("button");
+    b.type = "button"; b.innerHTML = txt; b.title = title;
+    b.addEventListener("click", function (e) { e.stopPropagation(); fn(); });
+    b.addEventListener("dblclick", function (e) { e.stopPropagation(); });
+    return b;
+  }
+  function draw() {
+    box.querySelectorAll(".fg-bar,.fg-bg").forEach(function (b) { b.remove(); }); box.querySelectorAll(".fg-in").forEach(function (c) { c.classList.remove("fg-in"); });
+    var cells = box.querySelectorAll(".tl-cell"), runs = [], r = null;
+    frames.forEach(function (f, i) {
+      var p = frames[i - 1], n = frames[i + 1];
+      if (!f._grp && p && n && p._grp && n._grp && p._grp.id === n._grp.id) f._grp = p._grp;
+      if (f._grp && r && r.g.id === f._grp.id && r.b === i - 1) { r.b = i; return; }
+      r = f._grp ? { g: f._grp, a: i, b: i } : null;
+      if (r) runs.push(r);
+    });
+    runs.forEach(function (run) {
+      var A = cells[run.a], B = cells[run.b];
+      if (!A || !B) return;
+      var g = run.g, bar = document.createElement("div");
+      bar.className = "fg-bar" + (g.locked ? " locked" : "") + (g.id === selId ? " on" : "");
+      bar.dataset.g = g.id;
+      bar.title = g.name + "  (click, then Ctrl+D to duplicate)";
+      var vertical = run.b > run.a && B.offsetLeft === A.offsetLeft;
+      bar.style.left = A.offsetLeft + "px";
+      bar.style.width = (vertical ? A.offsetWidth : B.offsetLeft + B.offsetWidth - A.offsetLeft) + "px";
+      bar.style.top = (B.offsetTop + B.offsetHeight - 24) + "px";
+      var bg = document.createElement("div"); bg.className = "fg-bg" + (g.locked ? " locked" : "") + (g.id === selId ? " on" : ""); bg.dataset.g = g.id; bg.style.left = A.offsetLeft + "px"; bg.style.top = A.offsetTop + "px"; bg.style.width = bar.style.width; bg.style.height = (B.offsetTop + B.offsetHeight - A.offsetTop) + "px"; box.appendChild(bg);
+      for (var k = run.a; k <= run.b; k++) cells[k].classList.add("fg-in");
+      var s = document.createElement("span");
+      s.className = "fg-name"; s.textContent = g.name;
+      bar.appendChild(s);
+      var pb = btn(IC.pen, "Rename", function () { rename(bar, g); }), cb = btn(IC.copy, "Duplicate group", function () { duplicate(g.id); });
+      pb.className = cb.className = "fg-more"; bar.appendChild(pb); bar.appendChild(cb);
+      bar.appendChild(btn(g.locked ? IC.lock : IC.unlock, g.locked ? "Unlock group" : "Lock group", function () { change(g.id, { locked: !g.locked }); }));
+      bar.appendChild(btn(IC.x, "Ungroup (frames stay)", function () { selId = null; change(g.id, null); }));
+      bar.addEventListener("click", function (e) { e.stopPropagation(); selId = g.id; mark(); });
+      bar.addEventListener("dblclick", function (e) { e.stopPropagation(); rename(bar, g); });
+      box.appendChild(bar);
+    });
+  }
+  var base = renderTimeline;
+  renderTimeline = function () {
+    var out = base.apply(this, arguments);
+    if (document.getElementById("app").dataset.mode !== "Sketch") draw();
+    return out;
+  };
+
+  function duplicate(id) {
+    var ix = idxOf(id);
+    if (!ix.length) return;
+    setPlaying(false);
+    var g = Object.assign({}, frames[ix[0]]._grp, { id: newId(), locked: false });
+    var made = ix.map(function (i) {
+      var f = frames[i], c = new ImageData(new Uint8ClampedArray(getFlat(f).data), f.width, f.height);
+      ShapeEd.copyTag(f, c);
+      c._ly = Object.assign({}, f._ly);
+      if (f._key) c._key = true;
+      if (f._ease) c._ease = f._ease;
+      c._grp = g;
+      return c;
+    });
+    var at = ix[ix.length - 1] + 1;
+    Array.prototype.splice.apply(frames, [at, 0].concat(made));
+    selId = g.id;
+    showFrame(at);
+    pushSnap();
+  }
+  window.addEventListener("keydown", function (e) {
+    if (!selId || !e.ctrlKey || e.altKey || e.shiftKey || String(e.key).toLowerCase() !== "d") return;
+    if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (!idxOf(selId).length) { selId = null; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) duplicate(selId);
+  }, true);
+  window.addEventListener("pointerdown", function (e) {
+    if (selId && !(e.target.closest && e.target.closest(".fg-bar"))) { selId = null; mark(); }
+  }, true);
+
+  function guard(e) {
+    var f = frames[cur];
+    if (!f || !f._grp || !f._grp.locked) return;
+    if (["eraser", "bucket", "cut"].indexOf(currentTool) < 0) return;
+    if (!e.target.closest || !e.target.closest("#sheetWrap")) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.type === "pointerdown") status.textContent = f._grp.name + " is locked";
+  }
+  ["pointerdown", "mousedown", "touchstart", "click"].forEach(function (t) {
+    window.addEventListener(t, guard, { capture: true, passive: false });
+  });
+
+  var drag = null, make = null;
+  function closeMake() {
+    if (make) { make.remove(); make = null; }
+    box.querySelectorAll(".fg-hit").forEach(function (c) { c.classList.remove("fg-hit"); });
+  }
+  function update() {
+    var ax = drag.ax - box.scrollLeft, ay = drag.ay - box.scrollTop;
+    var l = Math.min(ax, drag.x), r = Math.max(ax, drag.x), t = Math.min(ay, drag.y), b = Math.max(ay, drag.y);
+    var vl = Math.max(0, l), vt = Math.max(0, t);
+    var s = drag.el.style;
+    s.left = vl + "px"; s.top = vt + "px";
+    s.width = Math.max(0, Math.min(innerWidth, r) - vl) + "px";
+    s.height = Math.max(0, Math.min(innerHeight, b) - vt) + "px";
+    var cells = box.querySelectorAll(".tl-cell"), a = -1, z = -1;
+    cells.forEach(function (c, i) {
+      var q = c.getBoundingClientRect();
+      if (q.right > l && q.left < r && q.bottom > t && q.top < b) { if (a < 0) a = i; z = i; }
+    });
+    drag.a = a; drag.b = z;
+    cells.forEach(function (c, i) { c.classList.toggle("fg-hit", a >= 0 && i >= a && i <= z); });
+  }
+  function speed(p, lo, hi) {
+    if (p < lo + 50) return -Math.min(28, (lo + 50 - p) / 3);
+    if (p > hi - 50) return Math.min(28, (p - hi + 50) / 3);
+    return 0;
+  }
+  function tick() {
+    if (!drag) return;
+    if (drag.moved) {
+      var q = box.getBoundingClientRect();
+      if (drag.y > q.top - 40) {
+        if (box.scrollWidth > box.clientWidth + 1) box.scrollLeft += speed(drag.x, q.left, q.right);
+        if (box.scrollHeight > box.clientHeight + 1 && drag.x > q.left - 40 && drag.x < q.right + 40) box.scrollTop += speed(drag.y, q.top, q.bottom);
+      }
+      update();
+    }
+    drag.raf = requestAnimationFrame(tick);
+  }
+  function stop() {
+    cancelAnimationFrame(drag.raf); drag.el.remove(); drag = null;
+  }
+  window.addEventListener("pointerdown", function (e) {
+    if (make && e.target !== make) closeMake();
+    if (e.button !== 2 || e.pointerType === "touch" || drag) return;
+    if (document.getElementById("app").dataset.mode === "Sketch") return;
+    if (!box.getClientRects().length) return;
+    if (e.target.closest && e.target.closest("#sheetWrap, input, textarea, .fg-bar, #dupBtn")) return;
+    e.stopPropagation();
+    var el = document.createElement("div");
+    el.className = "fg-rect";
+    document.body.appendChild(el);
+    drag = { ax: e.clientX + box.scrollLeft, ay: e.clientY + box.scrollTop, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, el: el, a: -1, b: -1, moved: false };
+    drag.raf = requestAnimationFrame(tick);
+  }, true);
+  window.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 5) drag.moved = true;
+    if (drag.moved) update();
+  }, true);
+  window.addEventListener("pointerup", function (e) {
+    if (!drag || e.button !== 2) return;
+    if (drag.moved) update();
+    var a = drag.a, b = drag.b, ok = drag.moved && a >= 0;
+    stop();
+    if (!ok) { closeMake(); return; }
+    make = document.createElement("button");
+    make.type = "button"; make.className = "fg-make";
+    make.textContent = "Group " + (b - a + 1) + (b > a ? " frames" : " frame");
+    make.style.left = Math.max(8, Math.min(innerWidth - 160, e.clientX)) + "px";
+    make.style.top = Math.max(8, e.clientY - 48) + "px";
+    make.addEventListener("click", function () {
+      closeMake();
+      var g = { id: newId(), name: "Group...", locked: false };
+      for (var i = a; i <= b && i < frames.length; i++) {
+        if (frames[i]._grp && frames[i]._grp.locked) { status.textContent = "Unlock " + frames[i]._grp.name + " first"; return; }
+      }
+      for (i = a; i <= b && i < frames.length; i++) frames[i]._grp = g;
+      pushSnap(); renderTimeline();
+    });
+    document.body.appendChild(make);
+  }, true);
+  window.addEventListener("blur", function () { if (drag) stop(); });
+  window.addEventListener("contextmenu", function (e) {
+    if (e.target.closest && e.target.closest("input, textarea, #sheetWrap")) return;
+    if (box.getClientRects().length) e.preventDefault();
+  }, true);
+  window.addEventListener("resize", function () { setTimeout(draw, 500); });
+})();

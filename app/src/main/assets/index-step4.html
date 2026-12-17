@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RotoStudio Step 4 timeline harness</title>
+<!-- harness.css is reused as-is. This page adds no styling of its own. -->
+<link rel="stylesheet" href="harness.css">
+</head>
+<body>
+
+<p><a href="index-home.html">home</a></p>
+
+<div id="stage">
+  <canvas id="view"></canvas>
+</div>
+
+<div id="ui">
+
+  <div class="row">
+    <button id="framePrev">&lt;</button>
+    <span class="lbl">frame <b id="frameNum">0</b>/<span id="frameCount">0</span></span>
+    <button id="frameNext">&gt;</button>
+    <button id="play" class="off">play</button>
+    <button id="loop" class="off">loop</button>
+  </div>
+
+  <div class="row">
+    <input id="scrub" type="range" min="0" max="0" value="0">
+    <span class="lbl" id="fpsLabel">fps</span>
+    <input id="fps" type="number" min="1" max="60" step="1" value="24" style="width:64px">
+    <button id="frameAdd">+frame</button>
+  </div>
+
+</div>
+
+<script src="step1-data.js"></script>
+<script src="step3-layer-cache.js"></script>
+<script src="step3-canvas-engine.js"></script>
+<script src="step3-input-controller.js"></script>
+<script src="step4-timeline.js"></script>
+<script src="step4-harness.js"></script>
+</body>
+</html>

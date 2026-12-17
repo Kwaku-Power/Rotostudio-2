@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RotoStudio Step 3 harness</title>
+<link rel="stylesheet" href="harness.css">
+</head>
+<body>
+
+<p><a href="index-home.html">home</a></p>
+
+<div id="stage">
+  <canvas id="view"></canvas>
+</div>
+
+<div id="ui">
+
+  <div class="row">
+    <button id="framePrev">&lt;</button>
+    <span class="lbl">frame <b id="frameNum">0</b>/<span id="frameCount">0</span></span>
+    <button id="frameNext">&gt;</button>
+    <button id="frameAdd">+8f</button>
+    <button id="play" class="off">play</button>
+    <button id="prefetch">warm cache</button>
+  </div>
+
+  <div class="row">
+    <button id="onion" class="off">onion</button>
+    <span class="lbl">ahead</span>
+    <input id="ahead" type="range" min="0" max="16" value="6">
+    <span class="lbl" id="aheadNum">6</span>
+  </div>
+
+  <div class="row">
+    <span class="lbl">layer</span>
+    <select id="layerSel"></select>
+    <button id="layerUp" title="move layer up">&#9650;</button>
+    <button id="layerDown" title="move layer down">&#9660;</button>
+    <button id="layerVis" class="on">vis</button>
+  </div>
+
+  <div class="row">
+    <span class="lbl">opacity</span>
+    <input id="opacity" type="range" min="0" max="100" value="100">
+    <span class="lbl" id="opacityNum">1.00</span>
+  </div>
+
+  <div class="row">
+    <button id="toolPaint" class="tool on">paint</button>
+    <button id="toolErase" class="tool">erase</button>
+    <span class="lbl">size</span>
+    <input id="size" type="range" min="2" max="120" value="24">
+    <span class="lbl" id="sizeNum">24</span>
+    <input id="color" type="color" value="#00e676">
+  </div>
+
+  <div class="row">
+    <button id="undo">undo stroke</button>
+    <button id="clearFrame">clear frame</button>
+    <button id="trim" title="frees the cache">trim mem</button>
+    <button id="dbgToggle" title="pointer/frame/layer readout">debug</button>
+    <button id="logToggle">log</button>
+  </div>
+
+  <div class="row">
+    <button id="export">export png</button>
+    <select id="exportMode">
+      <option value="drawing">without video</option>
+      <option value="with-video">with video</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <button id="testStep1">test step1</button>
+    <button id="testCache">test cache</button>
+    <button id="testEngine">test engine</button>
+    <button id="testInput">test input</button>
+    <select id="stressN">
+      <option value="25">stress 25 strokes</option>
+      <option value="100" selected>stress 100 strokes</option>
+      <option value="300">stress 300 strokes</option>
+      <option value="800">stress 800 strokes</option>
+    </select>
+  </div>
+
+  <div id="stats"></div>
+  <pre id="log"></pre>
+
+</div>
+
+<!-- Debug overlay for the manual device checks. pointer-events: none in the
+     stylesheet, so it can never intercept a stroke. Hidden until toggled. -->
+<pre id="debug"></pre>
+
+<!-- Build 18: the export overlay, the import overlay's look without the
+     video (there is nothing behind the text to veil). Hidden until an
+     export runs; its Cancel stops the run before anything is saved. -->
+<div id="exportOverlay" style="display:none">
+  <div id="exportText">
+    <div id="exportMessage">exporting, please don't close the app</div>
+    <div id="exportPercent">0%</div>
+    <button id="exportCancel">Cancel</button>
+  </div>
+</div>
+
+<script src="step1-data.js"></script>
+<script src="step3-layer-cache.js"></script>
+<script src="step3-canvas-engine.js"></script>
+<script src="step3-input-controller.js"></script>
+<script src="RotoStorage.js"></script>
+<script src="roto-export.js"></script>
+<script src="step3-harness.js"></script>
+</body>
+</html>

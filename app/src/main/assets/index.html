@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RotoStudio Step 2 harness</title>
+<link rel="stylesheet" href="harness.css">
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="view"></canvas>
+</div>
+
+<div id="ui">
+
+  <div class="row">
+    <button id="framePrev">&lt;</button>
+    <span class="lbl">frame <b id="frameNum">0</b>/<span id="frameCount">0</span></span>
+    <button id="frameNext">&gt;</button>
+    <button id="frameAdd">+8f</button>
+    <button id="onion" class="off" title="not in step 2 yet">onion</button>
+  </div>
+
+  <div class="row">
+    <span class="lbl">layer</span>
+    <select id="layerSel"></select>
+    <button id="layerUp" title="move layer up">&#9650;</button>
+    <button id="layerDown" title="move layer down">&#9660;</button>
+    <button id="layerVis" class="on">vis</button>
+  </div>
+
+  <div class="row">
+    <span class="lbl">opacity</span>
+    <input id="opacity" type="range" min="0" max="100" value="100">
+    <span class="lbl" id="opacityNum">1.00</span>
+  </div>
+
+  <div class="row">
+    <button id="toolPaint" class="tool on">paint</button>
+    <button id="toolErase" class="tool">erase</button>
+    <span class="lbl">size</span>
+    <input id="size" type="range" min="2" max="120" value="24">
+    <span class="lbl" id="sizeNum">24</span>
+    <input id="color" type="color" value="#00e676">
+  </div>
+
+  <div class="row">
+    <button id="undo">undo stroke</button>
+    <button id="clearFrame">clear frame</button>
+    <button id="trim" title="frees the overlay">trim mem</button>
+    <button id="logToggle">log</button>
+  </div>
+
+  <div class="row">
+    <button id="test1">test step1</button>
+    <button id="test2">test step2</button>
+    <select id="stressN">
+      <option value="25">stress 25 strokes</option>
+      <option value="100" selected>stress 100 strokes</option>
+      <option value="300">stress 300 strokes</option>
+      <option value="800">stress 800 strokes</option>
+    </select>
+  </div>
+
+  <div id="stats"></div>
+  <pre id="log"></pre>
+
+</div>
+
+<script src="step1-data.js"></script>
+<script src="step2-canvas-engine.js"></script>
+<script src="harness.js"></script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+
+  /* ===== phone held sideways: tools and frames out on the right, the drawing area gets the full height =====
+     Layout: [ drawing area | tools ] [ Frames column + frame buttons ]. Portrait and tablets are not touched. */
+  @media (orientation: landscape) and (max-height: 600px) {
+    #app { display: grid; grid-template-columns: minmax(0, 1fr) 150px; grid-template-rows: auto minmax(0, 1fr) auto; }
+    #app[data-mode="Sketch"] { grid-template-columns: minmax(0, 1fr); }
+    #app #topbar { grid-column: 1 / -1; grid-row: 1; padding: calc(1px + env(safe-area-inset-top)) 6px 1px; }
+    #app #status { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none;
+      max-width: 34%; min-height: 0; padding: 0; line-height: 40px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* drawing area: everything left of the right-hand column, full height (room on its right for the tools) */
+    #app #stage { grid-column: 1; grid-row: 2 / 4; padding: 3px 58px 3px 4px; }
+    #app[data-mode="Sketch"] #stage { grid-column: 1 / -1; }
+    /* the tools are always out, on the right edge of the drawing area; the zoom buttons go to the left edge */
+    #app #railL { display: none; }
+    #app #stage #toolbox { display: flex !important; left: auto; right: 6px; top: 50%; transform: translateY(-50%); flex-direction: column; padding: 3px; gap: 1px; }
+    #app.playing #stage #toolbox, #app.focus #stage #toolbox { display: none !important; }
+    #app #stage #toolbox .tool-btn { padding: 6px; }
+    #app #stage #toolbox .tool-btn .ic { width: 24px; height: 24px; }
+    #app #stage #rail { right: auto; left: 6px; }
+    #app #stage #shapes, #app #stage #brushes, #app #stage #toolOpts { left: auto; right: 58px; }
+    /* Frames column: a vertical list with the + under it, the frame buttons under that */
+    #app #tlWrap { grid-column: 2; grid-row: 2; position: static; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    #app[data-mode="Sketch"] #tlWrap { grid-column: 1; align-self: end; height: 0; }
+    #app #timeline { flex: 1; min-height: 0; max-height: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; margin: 4px 6px 4px 0; background: var(--bar); border-radius: 16px; }
+    #app .tl-count { width: auto; height: auto; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 0; background: none; border-radius: 0; }
+    #app .tl-count::before { content: "Frames"; font-size: 13px; font-weight: 700; color: var(--ink-hi); }
+    #app .tl-count #frameCount { font-size: 12px; }
+    #app .tl-cells { flex: 1; min-height: 0; flex-direction: column; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y proximity; padding: 2px; gap: 6px; }
+    #app .tl-cell { width: 100%; height: 52px; border-radius: 14px; }
+    #app .tl-add { width: 100%; height: 38px; flex: none; border-radius: 14px; }
+    #app #framebar { grid-column: 2; grid-row: 3; margin: 0 6px 4px 0; border-radius: 16px; padding: 2px 3px; justify-content: space-between; }
+    #app #framebar .tool-btn.sm { padding: 6px 3px; }
+    #app #framebar .tool-btn.sm .ic { width: 20px; height: 20px; }
+    #app #framebar #playBtn { padding: 4px 3px; }
+    #app #framebar #playBtn .ic { width: 24px; height: 24px; }
+
+    /* --- landscape space fix: the top bar moves into the right-hand column so the drawing area gets the full height --- */
+    #app #topbar { grid-column: 2; grid-row: 1; padding: calc(2px + env(safe-area-inset-top)) 2px 2px; }
+    #app #topbar .tool-btn.sm { padding: 6px 3px; }
+    #app #stage { grid-row: 1 / 4; }
+    /* Sketch mode has one column, so keep the top bar full width there as before */
+    #app[data-mode="Sketch"] #topbar { grid-column: 1 / -1; }
+    #app[data-mode="Sketch"] #stage { grid-row: 2 / 4; }
+    /* eye button (hide tools): give the drawing area the whole width too, the right column is empty then */
+    #app.focus { grid-template-columns: minmax(0, 1fr); }
+    #app.focus #topbar { grid-column: 1 / -1; }
+    #app.focus #stage { grid-column: 1 / -1; }
+  }
+
+  .rt-only { display: none; }
+  #refVideo { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none;
+    opacity: var(--rv-op, .5); filter: var(--rv-filter, none); }
+  #app[data-mode="Rotoscope"] #refVideo { display: block; }
+  #refVideo.off { visibility: hidden; }
+  #app[data-mode="Rotoscope"] .rt-only { display: grid; }
+  #app[data-mode="Rotoscope"] #addBtn, #app[data-mode="Rotoscope"] #dupBtn, #app[data-mode="Rotoscope"] #keyBtn,
+  #app[data-mode="Rotoscope"] #tweenBtn, #app[data-mode="Rotoscope"] #delBtn { display: none; }
+  #app[data-mode="Rotoscope"] .tl-cells { background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.78) 0 7px, transparent 7px 17px) 0 4px / 100% 5px no-repeat,
+      repeating-linear-gradient(90deg, rgba(255,255,255,.78) 0 7px, transparent 7px 17px) 0 calc(100% - 9px) / 100% 5px no-repeat,
+      var(--h2, #2b2145);
+    background-attachment: local; border-radius: 12px; padding: 12px 8px; gap: 6px; }
+  #app[data-mode="Rotoscope"] .tl-cell { border-radius: 8px; border-color: rgba(255,255,255,.22); background: var(--h3, #120c24); box-shadow: none; }
+  #app[data-mode="Rotoscope"] .tl-cell.sel { border-color: var(--hl-lit); box-shadow: 0 0 0 2px rgba(var(--t3, 167, 139, 250), .35); }
+  #app[data-mode="Rotoscope"] .tl-thumb, .tl-vid { border-radius: 5px; }
+  .tl-vid { position: absolute; left: 4px; top: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; pointer-events: none; }
+  #app[data-mode="Rotoscope"] .tl-thumb { mix-blend-mode: multiply; }
+  #app[data-mode="Rotoscope"] .tl-num { color: var(--h4, #efe9ff); text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  #app[data-mode="Rotoscope"] .tl-cell.sel .tl-num { text-shadow: none; }
+  .vpanel { position: fixed; left: 12px; right: 12px; bottom: 150px; margin: 0 auto; max-width: 380px; z-index: 60; display: none;
+    background: var(--card); color: var(--ink-hi); border-radius: 20px; padding: 14px 16px 16px; box-shadow: 0 10px 34px rgba(var(--t0, 31, 18, 53), .30); }
+  .vpanel.open { display: block; }
+  .vpanel .vp-head { display: flex; align-items: center; gap: 8px; font-size: 16px; margin-bottom: 10px; }
+  .vpanel .vp-head b { flex: 1; }
+  .vpanel svg.vi { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .vpanel button { font: inherit; color: inherit; cursor: pointer; border: 0; background: var(--bg); border-radius: 12px; }
+  .vpanel #vpClose { width: 34px; height: 34px; display: grid; place-items: center; }
+  .vpanel .vp-row { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; margin: 6px 0 2px; }
+  .vpanel .vp-row b { font-variant-numeric: tabular-nums; }
+  .vpanel input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 6px; background: var(--chip2); outline: none; margin: 10px 0; touch-action: none; }
+  .vpanel input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--hl); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(var(--t0, 31, 18, 53), .3); }
+  .vpanel .vp-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .vpanel .vp-chips button { padding: 9px 2px; font-size: 13px; font-weight: 600; }
+  .vpanel .vp-chips button.on { background: var(--toggle); color: var(--on-toggle); }
+  .vpanel .vp-show { width: 100%; padding: 11px 6px; margin: 4px 0 10px; font-size: 14px; font-weight: 700; }
+  .vpanel .vp-show.on { background: var(--toggle); color: var(--on-toggle); }
+  .vpanel .vp-info { font-size: 12.5px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .vpanel .vp-info svg { width: 15px; height: 15px; }
+  #rtSetup .rt-note { font-size: 13px; color: var(--ink); margin: 2px 0 6px; line-height: 1.4; }
+  #rtSetup .rt-err { font-size: 13px; color: #c62828; font-weight: 700; margin: 8px 0 0; line-height: 1.4; }
+  #rtSetup .rt-wheel { position: relative; height: 132px; margin: 4px 0 6px; border-radius: 16px; background: var(--h-surface2); overflow: hidden; }
+  #rtSetup .rt-wheel::before { content: ""; position: absolute; left: 8px; right: 8px; top: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--theme-color); pointer-events: none; }
+  #rtSetup .rt-list { height: 100%; box-sizing: border-box; padding: 44px 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
+  #rtSetup .rt-list::-webkit-scrollbar { display: none; }
+  #rtSetup .rt-opt { height: 44px; display: grid; place-items: center; scroll-snap-align: center; font-size: 18px; font-weight: 700; color: var(--h-muted); cursor: pointer; }
+  #rtSetup .rt-opt.on { color: var(--h-ink); }
+  #rtSetup .rt-pick { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 2px dashed var(--line);
+    background: transparent; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  #rtSetup .rt-pick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #rtSetup #cropBlock { flex: 0 0 auto; margin: 8px 0 4px; }
+  #rtSetup #cropHead { display: flex; align-items: center; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--ink-hi); }
+  #rtSetup #cropReadout { margin-left: auto; color: var(--ink); font: 12px/1.3 "Roboto Mono", monospace; }
+  #rtSetup #cropPreview { display: block; width: 100%; height: 148px; margin: 0 0 8px; border-radius: 14px; background: #101018; }
+  #rtSetup #cropTrack { position: relative; height: 54px; background: #101018; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; touch-action: none; }
+  #rtSetup #cropHolesTop, #rtSetup #cropHolesBot { position: absolute; left: 0; right: 0; height: 11px; background-color: #1c1c26; background-repeat: repeat-x; pointer-events: none; }
+  #rtSetup #cropHolesTop { top: 0; }
+  #rtSetup #cropHolesBot { bottom: 0; }
+  #rtSetup #cropStrip { position: absolute; left: 0; right: 0; top: 11px; bottom: 11px; display: flex; }
+  #rtSetup #cropDimL, #rtSetup #cropDimR { position: absolute; top: 0; bottom: 0; background: rgba(11, 11, 15, .66); pointer-events: none; }
+  #rtSetup #cropDimL { left: 0; }
+  #rtSetup #cropDimR { right: 0; }
+  #rtSetup #cropSelTop, #rtSetup #cropSelBot { position: absolute; height: 3px; background: var(--hl-lit, #b9a3e3); pointer-events: none; }
+  #rtSetup #cropSelTop { top: 0; }
+  #rtSetup #cropSelBot { bottom: 0; }
+  #rtSetup #cropPlayhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #f2f2f2; pointer-events: none; }
+  #rtSetup #cropGrab { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: rgba(185, 163, 227, .10); touch-action: none; }
+  #rtSetup #cropThumbL, #rtSetup #cropThumbR { position: absolute; top: 0; bottom: 0; width: 22px; background: var(--hl-lit, #b9a3e3); border-radius: 4px; touch-action: none; cursor: ew-resize; }
+  #rtSetup #cropThumbL { border-right: 1px solid rgba(11, 11, 15, .35); }
+  #rtSetup #cropThumbR { border-left: 1px solid rgba(11, 11, 15, .35); }
+  #rtSetup #cropThumbL i, #rtSetup #cropThumbR i { position: absolute; left: 50%; top: 50%; width: 2px; height: 14px; margin: -7px 0 0 -1px; background: rgba(11, 11, 15, .6); border-radius: 1px; pointer-events: none; }
+  #rtSetup .rt-start { width: 100%; margin-top: 16px; padding: 14px; font: inherit; font-size: 16px; font-weight: 700; border: 0; border-radius: 16px;
+    background: var(--accent); color: var(--on-cta); cursor: pointer; }
+
+  #rtImport { position: fixed; inset: 0; z-index: 1000; display: none; grid-template-rows: minmax(0, 35fr) minmax(0, 30fr) minmax(0, 35fr);
+    background: var(--bg); color: var(--ink-hi); font-family: var(--font); opacity: 0; transition: opacity .35s ease; }
+  #rtImport.show { display: grid; }
+  #rtImport.in { opacity: 1; }
+  #rtImport .ri-mid { display: grid; place-items: center; overflow: hidden; }
+  #rtImport .ri-frame { position: relative; overflow: hidden; }
+  #rtImport #riCv { display: block; width: 100%; height: 100%; filter: blur(14px); transform: scale(1.15); }
+  #rtImport .ri-bot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 28px; text-align: center; }
+  #rtImport .ri-msg { margin: 0; font-size: 16px; font-weight: 700; }
+  #rtImport .ri-bar { width: min(320px, 100%); height: 8px; border-radius: 8px; background: rgba(255, 255, 255, .6); overflow: hidden; }
+  #rtImport .ri-bar i { display: block; height: 100%; width: 0; background: var(--hl); border-radius: 8px; }
+  #rtImport .ri-count { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #rtImport .ri-ctrl { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--ink); }
+  #rtImport #riCancel { padding: 10px 22px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .6); color: var(--ink-hi); font: inherit; font-weight: 700; cursor: pointer; }
+
+  #settings .screen { max-width: 640px; }
+  #settings .scroll { padding: 6px 10px calc(34px + env(safe-area-inset-bottom, 0px)); gap: 26px; }
+  #settings .sect { gap: 12px; }
+  #settings .sect-t { padding-left: 6px; }
+  #settings .field, #settings .trow, #settings .stack { padding: 17px 16px; border-radius: 16px; font-size: 14.5px; }
+  #settings .field.val-btn { font-size: 14.5px; }
+  #settings .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #settings .tile { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px; background: var(--st-card);
+    border: 2px solid var(--st-line); border-radius: 16px; font: inherit; color: var(--st-ink); cursor: pointer; text-align: center; }
+  #settings .tile:active { transform: scale(.97); }
+  #settings .tile .sw { display: flex; height: 38px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--st-line); }
+  #settings .tile .sw i { flex: 1; display: block; }
+  #settings .tile .nm { font-size: 12.5px; font-weight: 700; color: var(--st-ink); }
+  #settings .tile.is-active { border-color: var(--theme-color); }
+  #settings .tile.is-active::after { content: "\2713"; position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--theme-color); color: var(--bg); font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+  #settings .row { padding: 14px 14px; border-radius: 16px; gap: 14px; }
+  #settings .row-tx b { font-size: 15px; }
+  #settings .brand { padding: 10px 0 6px; }
+
+  html, body { position: fixed; inset: 0; width: 100%; height: 100%; overscroll-behavior: none; }
+  #app { overflow: clip; }
+
+  #app.has-image #refVideo { display: block; }
+  #app.has-image #vidBtn { display: grid; }
+  #app[data-mode="Sketch"] .vpanel { bottom: 16px; }
+  .vpanel .vp-chips.two { grid-template-columns: repeat(2, 1fr); }
+  .vpanel .vp-chips.three { grid-template-columns: repeat(3, 1fr); }
+  .vpanel .vp-go { width: 100%; margin-top: 12px; padding: 13px; font-size: 15px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+  /* Release 1.0.1: export progress veil, same idea as the import overlay. */
+  #exportOverlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+    background: rgba(var(--t0, 31, 18, 53), .55); color: var(--ink-hi); }
+  #exportOverlay #exportText { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 28px; text-align: center; }
+  #exportOverlay #exportMessage { margin: 0; font-size: 16px; font-weight: 700; }
+  #exportOverlay #exportPercent { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #exportOverlay #exportCancel { padding: 10px 22px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .6); color: var(--ink-hi); font: inherit; font-weight: 700; cursor: pointer; }
+  #exRef { margin-top: 2px; }
+  .vpanel .gd-by { display: flex; align-items: flex-start; justify-content: center; gap: 12px; margin: 6px 0 14px; }
+  .vpanel .gd-by > b { margin-top: 12px; font-size: 16px; }
+  .vpanel .gd-col { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); }
+  .vpanel .gd-step { display: flex; align-items: center; gap: 4px; }
+  .vpanel .gd-step button { width: 38px; height: 44px; font-size: 20px; font-weight: 700; }
+  .vpanel .gd-step input { width: 52px; height: 44px; box-sizing: border-box; text-align: center; font: inherit; font-size: 18px; font-weight: 700; color: var(--ink-hi);
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); -moz-appearance: textfield; appearance: textfield; }
+  .vpanel .gd-step input::-webkit-outer-spin-button, .vpanel .gd-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  #gridOverlay { opacity: var(--go, .4); background-image:
+      linear-gradient(to right, rgb(var(--t8, 103, 86, 140)) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--t8, 103, 86, 140)) 1px, transparent 1px);
+    background-size: calc(100% / var(--gc, 8)) calc(100% / var(--gr, 6)); box-shadow: inset 0 0 0 1px rgb(var(--t8, 103, 86, 140)); }
+  #gridOverlay.dots { background-image: radial-gradient(circle, rgb(var(--t8, 103, 86, 140)) 1.4px, transparent 1.9px);
+    background-size: calc(100% / var(--gc, 8)) calc(100% / var(--gr, 6)); background-position: 0 0; }
+
+  #panelScrim { position: fixed; inset: 0; z-index: 20; display: none; background: transparent;
+    touch-action: none; }
+  #app.panel-open #panelScrim { display: block; }
+  #app.playing #panelScrim { display: none !important; }
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) {
+  #app #stage #toolbox { display: flex !important; left: 10px; right: auto; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 6px; padding: 6px; }
+  #app.playing #stage #toolbox, #app.focus #stage #toolbox { display: none !important; }
+  #app #stage #toolbox .tool-btn { padding: 8px; }
+  #app #stage #toolbox .tool-btn .ic { width: 26px; height: 26px; }
+  #toolboxBtn { display: none !important; }
+}
+html body #app.focus #toolbox, html body #app.focus #stage #toolbox, html body #app.focus #railL { display: none !important; }
+
+
+
+
+
+
+@media (orientation: landscape) { html body #picker.open { position: fixed !important; left: 84px !important; top: 60px !important; bottom: 8px !important; right: auto !important; width: 340px !important; height: auto !important; max-height: none !important; margin: 0 !important; transform: none !important; animation: none !important; display: block !important; overflow-y: auto !important; border-radius: 20px !important; } html body #picker.open .card { width: 100% !important; border-radius: 20px !important; } html body #picker.open .pk-body { grid-template-columns: minmax(0, 1fr) !important; } }
+
+@media (orientation: landscape) { html body #layersPanel .sheet-card, html body #onionPanel .sheet-card, html body #brushes.open, html body #shapes.open, html body #toolOpts.open { position: fixed !important; left: 84px !important; top: 60px !important; right: auto !important; bottom: auto !important; width: 340px !important; max-height: calc(100vh - 68px) !important; margin: 0 !important; transform: none !important; animation: none !important; overflow-y: auto !important; border-radius: 20px !important; } }
+
+@media (orientation: landscape) { html body #vectorPanel.open { position: fixed !important; left: 84px !important; top: 60px !important; right: auto !important; bottom: auto !important; width: 340px !important; max-height: calc(100vh - 68px) !important; margin: 0 !important; transform: none !important; overflow-y: auto !important; border-radius: 20px !important; } html body #picker:not(.open), html body #brushes:not(.open), html body #shapes:not(.open), html body #toolOpts:not(.open), html body #vectorPanel:not(.open) { display: none !important; } html body #picker, html body #brushes, html body #shapes, html body #toolOpts, html body #vectorPanel, html body #layersPanel, html body #onionPanel, html body #layersPanel .sheet-card, html body #onionPanel .sheet-card { transition: none !important; animation: none !important; } }
+
+html body, html body * { -webkit-user-select: none !important; user-select: none !important; } html body input, html body textarea { -webkit-user-select: text !important; user-select: text !important; }
+
+
