@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RotoStudio import harness</title>
+<!-- harness.css is reused as-is. This page adds no styling of its own; it only
+     carries body.importPage, which harness.css uses to scope the rules that
+     belong to this page alone. -->
+<link rel="stylesheet" href="harness.css">
+</head>
+<body class="importPage">
+
+<!-- Release 1.0.1: the app's way home. The old dev home page is dev-only and
+     does not ship, so the editor is the link this page carries. Both pages
+     load from file:///android_asset/, the same origin, so the project this
+     page writes through RotoStorage is the one the editor reads back. -->
+<p><a href="index-app.html" id="backToEditor">&larr; Back to editor</a></p>
+
+<!-- Build 8: every import setting in ONE group, at the top of the page and
+     above the preview. They used to sit inside #ui, which is capped at 46% of
+     the screen and scrolls itself, so on a short screen the capture mode select
+     fell below the fold of a panel that looked pinned and could not be found.
+     Each setting is its own cell: the label has a line of its own above the
+     control, the control is a 44px target, and the cells wrap, so nothing can
+     run off the right edge on a narrow screen. -->
+<div id="importSettings">
+  <div class="setting">
+    <label class="lbl" for="fps">fps</label>
+    <!-- Build 9: 12 and 15 only, 15 the default. 20 and 25 encode far more
+         pixels than the phone can keep up with, and the importer rejects them
+         outright now rather than accepting a number the loop cannot hold. -->
+    <select id="fps">
+      <option value="12">12</option>
+      <option value="15" selected>15</option>
+    </select>
+  </div>
+  <div class="setting">
+    <label class="lbl" for="longSide">long side</label>
+    <select id="longSide">
+      <option value="1280" selected>1280</option>
+      <option value="960">960</option>
+      <option value="720">720</option>
+    </select>
+  </div>
+
+  <!-- Experiment knobs: every option changes what the NEXT import does, never
+       the one already imported. -->
+  <div class="setting">
+    <label class="lbl" for="jpegQuality">JPEG quality</label>
+    <!-- Build 9: 0.6, 0.7 (default), 0.8. The importer rejects anything
+         outside that range instead of quietly substituting a value. -->
+    <select id="jpegQuality">
+      <option value="0.6">0.6</option>
+      <option value="0.7" selected>0.7</option>
+      <option value="0.8">0.8</option>
+    </select>
+  </div>
+  <div class="setting">
+    <label class="lbl" for="willReadFrequently">canvas hint</label>
+    <select id="willReadFrequently">
+      <option value="off" selected>off</option>
+      <option value="on">on</option>
+    </select>
+  </div>
+  <div class="setting">
+    <label class="lbl" for="captureMode">capture mode</label>
+    <!-- Build 15: native (Kotlin) capture mode is gone -- seek, play and auto
+         are the modes. Auto asks the page's own feature probe which of the two
+         this WebView can do and uses that one. -->
+    <select id="captureMode">
+      <option value="auto" selected>auto</option>
+      <option value="seek">seek</option>
+      <option value="play">play</option>
+    </select>
+  </div>
+  <!-- Build 9: the pipeline experiment. On, the seek for the next frame starts
+       as soon as the current one has been drawn, so the encode and the storage
+       write of frame N run beside the seek of frame N+1. Off is the build 8
+       loop, unchanged, which is what the off default is for. -->
+  <div class="setting">
+    <label class="lbl" for="pipeline">pipeline</label>
+    <select id="pipeline">
+      <option value="off" selected>off</option>
+      <option value="on">on</option>
+    </select>
+  </div>
+</div>
+
+<!-- Build 12: the crop window. A video longer than 15 s used to be refused at
+     the import button; now the user picks a window of at most 15 s (minimum
+     0.5 s) here first, on a film strip of the whole source, and only that
+     window is extracted. It sits between the settings and the preview because
+     the window is an import setting and the preview above is what the handles
+     scrub to.
+
+     Markup only: every behaviour -- dragging, clamping, thumbnails, the
+     preview seek -- lives in roto-crop.js, which reads these ids when it
+     loads. Hidden until a file is picked. -->
+<div id="cropBlock" style="display:none">
+  <div id="cropHead">
+    <span class="lbl">window</span>
+    <span id="cropReadout">0.0 s to 0.0 s (0.0 s)</span>
+  </div>
+  <div id="cropTrack">
+    <div id="cropHolesTop"></div>
+    <div id="cropStrip"></div>
+    <div id="cropHolesBot"></div>
+    <div id="cropDimL"></div>
+    <div id="cropDimR"></div>
+    <div id="cropSelTop"></div>
+    <div id="cropSelBot"></div>
+    <div id="cropPlayhead"></div>
+    <div id="cropGrab"></div>
+    <div id="cropThumbL"><i></i></div>
+    <div id="cropThumbR"><i></i></div>
+  </div>
+</div>
+
+<div id="stage">
+  <canvas id="view"></canvas>
+</div>
+
+<div id="ui">
+
+  <div class="row">
+    <input id="file" type="file" accept="video/*">
+    <button id="import">Import</button>
+    <button id="cancel">Cancel</button>
+  </div>
+
+  <div class="row">
+    <button id="clearTestProjects">Clear test projects</button>
+  </div>
+
+  <div class="row">
+    <progress id="bar" value="0" max="100"></progress>
+    <span class="lbl" id="stageLabel">idle</span>
+  </div>
+
+  <!-- Fixed: says it before the user has to discover it by losing an import. -->
+  <p id="importNote">Keep the app open and the screen on while importing.</p>
+
+  <div class="row">
+    <input id="scrub" type="range" min="0" max="0" value="0">
+    <span class="lbl">frame <b id="frameNum">0</b>/<span id="frameCount">0</span></span>
+    <button id="bench" class="off">Benchmark</button>
+    <button id="playFrames" class="off">Play frames</button>
+    <button id="playAudio" class="off">Play audio</button>
+    <button id="deleteProject" class="off">Delete project</button>
+  </div>
+
+  <pre id="stats">starting</pre>
+
+</div>
+
+<audio id="audio"></audio>
+
+<!-- Build 17: the importing overlay. #importShade is a SIBLING of the box,
+     not a child: a position:fixed box forms its own stacking context in
+     Chrome, so only a sibling layer can paint above the capture video (which
+     rides at z-index 61 between the box's 60 and the shade's 62). The video
+     itself is the importer's element, restyled by CSS (.rotoVideoBackdrop);
+     this markup is the opaque cover, the veil, the message, the percentage,
+     the shade switch and the overlay's own Cancel. -->
+<div id="importShade" style="display:none"></div>
+<div id="importOverlay" style="display:none">
+  <div id="importText">
+    <div id="importMessage">importing frames, please don't close the app</div>
+    <div id="importPercent">0%</div>
+    <select id="overlayShade" aria-label="overlay shade"></select>
+    <button id="overlayCancel">Cancel</button>
+  </div>
+</div>
+
+<script src="RotoStorage.js"></script>
+<!-- Build 12: the crop slider. Before RotoVideoImporter.js so the pure math
+     half (RotoCropMath) is on window before the importer reads it, and before
+     import-harness.js so rotoCropInit and friends exist when the page wiring
+     runs. -->
+<script src="roto-crop.js"></script>
+<script src="RotoVideoImporter.js"></script>
+<script src="import-harness.js"></script>
+</body>
+</html>
