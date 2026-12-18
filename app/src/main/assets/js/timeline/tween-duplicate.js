@@ -53,7 +53,7 @@
     const B = fb._sh ? JSON.parse(fb._sh) : { shapes: [], nextId: 1, nextG: 1 };
     const gap = pr.b - pr.a - 1;
     for (let k = gap; k < twCount; k++) {                  // add frames until there are enough in between (ink copied from the first keyframe)
-      const copy = new ImageData(new Uint8ClampedArray(getFlat(fa).data), fa.width, fa.height);
+      const copy = makeFrame(fa.width, fa.height, Object.assign({}, fa._ly));
       copy._ly = Object.assign({}, fa._ly);
       frames.splice(pr.b, 0, copy);
     }

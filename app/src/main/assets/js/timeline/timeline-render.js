@@ -103,7 +103,7 @@
   const tctx = tmp.getContext("2d");
   function tinted(img, color) {
     tmp.width = img.width; tmp.height = img.height;
-    tctx.putImageData(img.data ? img : getFlat(img), 0, 0);
+    tctx.putImageData(getFlat(img), 0, 0);
     ShapeEd.paint(tctx, img);
     tctx.globalCompositeOperation = "source-in";
     tctx.fillStyle = color;
@@ -126,11 +126,11 @@
 
   // ---- frames ----
   const frameCount = document.getElementById("frameCount");
-  const blank = () => { const b = ctx.createImageData(cv.width, cv.height); b._ly = {}; return b; };
+  const blank = () => makeFrame(cv.width, cv.height);
   function showFrame(i) {
     const prev = cur;
     cur = i;
-    materializeFrame(frames[cur]);
+    
     loadActive(frames[cur]);
     ShapeEd.load(frames[cur], false);
     frameCount.textContent = (cur + 1) + " / " + frames.length;
@@ -149,7 +149,7 @@
     if (dupLong) { dupLong = false; return; }          // a long press opens the group panel instead
     setPlaying(false);
     const f = frames[cur];
-    const copy = new ImageData(new Uint8ClampedArray(getFlat(f).data), f.width, f.height);
+    const copy = makeFrame(f.width, f.height, Object.assign({}, f._ly));
     ShapeEd.copyTag(f, copy);
     copy._ly = Object.assign({}, f._ly);
     frames.splice(cur + 1, 0, copy);

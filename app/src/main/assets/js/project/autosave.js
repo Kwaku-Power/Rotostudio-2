@@ -53,7 +53,7 @@ window.addEventListener("load", () => {
     LY.list = s.layers.list.map(l => Object.assign({}, l));
     LY.active = s.layers.active;
     const list = s.frames.map(e => {
-      const img = composeFrame(e.ly);
+      const img = makeFrame(s.project.w, s.project.h, e.ly);
       img._ly = e.ly;
       if (e.sh) { img._sh = e.sh; img._shn = e.shn; }
       if (e.key) img._key = true; if (e.grp) img._grp = e.grp; if (e.ease) img._ease = e.ease;

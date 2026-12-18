@@ -133,6 +133,7 @@
     }
     return composeFrame((f && f._ly) || {});
   }
+  function makeFrame(w, h, ly) { return { width: w, height: h, data: null, _ly: ly || {} }; }
   function materializeFrame(f) {
     if (f && !f.data) f.data = composeFrame(f._ly || {});
     return f && f.data;
@@ -143,8 +144,7 @@
   }
   function recompose(f) {                              // refresh a frame's flattened image in place (opacity / delete changes)
     if (!f) return;
-    if (f.data) f.data.set(composeFrame(f._ly || {}).data);
-    else f.data = null;                                // inactive frames rebuild on demand
+    f.data = null;                                // inactive frames rebuild on demand
     f._thumb = null; f._ink = undefined;
   }
   function recomposeAll() { frames.forEach(recompose); }

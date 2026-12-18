@@ -290,7 +290,7 @@
     setPlaying(false);
     var g = Object.assign({}, r.g, { id: newId(), locked: false }), made = [];
     for (var i = r.a; i <= r.b; i++) {
-      var f = frames[i], c = new ImageData(new Uint8ClampedArray(getFlat(f).data), f.width, f.height);
+      var f = frames[i], c = makeFrame(f.width, f.height, Object.assign({}, f._ly));
       ShapeEd.copyTag(f, c);
       c._ly = Object.assign({}, f._ly);
       if (f._key) c._key = true;

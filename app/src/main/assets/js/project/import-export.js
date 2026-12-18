@@ -558,7 +558,7 @@
       var d = frames[i];
       if (d) {
         exTmp.width = d.width; exTmp.height = d.height;
-        exTmp.getContext("2d").putImageData(d, 0, 0);
+        exTmp.getContext("2d").putImageData(getFlat(d), 0, 0);
         x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
         x.drawImage(exTmp, 0, 0, W, H);
         x.save(); x.scale(sx, sy); ShapeEd.paint(x, d); x.restore();
