@@ -144,6 +144,7 @@
     return b;
   }
   function rename(anchor, g) {
+    document.querySelectorAll(".fg-edit").forEach(function (n) { n.remove(); });
     var q = anchor.getBoundingClientRect(), done = false, inp = document.createElement("input");
     inp.className = "fg-edit"; inp.value = g.name;
     inp.style.left = q.left + "px"; inp.style.top = q.top + "px";
@@ -158,6 +159,7 @@
     }
     inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); });
     inp.addEventListener("blur", function () { end(true); });
+    var wd = setInterval(function () { if (done) { clearInterval(wd); return; } if (document.activeElement !== inp) end(true); }, 250);
   }
 
   // ---- lane buttons at both ends of the timeline ----
@@ -290,7 +292,7 @@
     setPlaying(false);
     var g = Object.assign({}, r.g, { id: newId(), locked: false }), made = [];
     for (var i = r.a; i <= r.b; i++) {
-      var f = frames[i], c = new ImageData(new Uint8ClampedArray(getFlat(f).data), f.width, f.height);
+      var f = frames[i], c = makeFrame(f.width, f.height, Object.assign({}, f._ly));
       ShapeEd.copyTag(f, c);
       c._ly = Object.assign({}, f._ly);
       if (f._key) c._key = true;

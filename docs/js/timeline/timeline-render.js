@@ -98,12 +98,53 @@
     showFrame(+b.dataset.i);
   });
 
+  (function () {
+    const box = document.getElementById("tlCells");
+    let d = null, stamp = 0, mark = null;
+    const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest(".tl-cell") : null; };
+    const clear = () => { if (mark) { mark.style.outline = ""; mark = null; } };
+    const end = () => { if (d && d.t) clearTimeout(d.t); clear(); d = null; };
+    box.addEventListener("pointerdown", e => {
+      const b = e.target.closest(".tl-cell");
+      if (!b || (e.pointerType === "mouse" && e.button !== 0)) return;
+      d = { from: +b.dataset.i, to: +b.dataset.i, x: e.clientX, y: e.clientY, on: false, t: 0, touch: e.pointerType !== "mouse" };
+      if (d.touch) d.t = setTimeout(() => { if (d) d.on = true; }, 350);
+    });
+    box.addEventListener("pointermove", e => {
+      if (!d) return;
+      const moved = Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y);
+      if (!d.on) {
+        if (d.touch) { if (moved > 10) end(); return; }
+        if (moved < 8) return;
+        d.on = true;
+      }
+      const c = cellAt(e.clientX, e.clientY);
+      clear();
+      if (c) { d.to = +c.dataset.i; mark = c; c.style.outline = "3px solid #ff6e6c"; }
+    });
+    box.addEventListener("touchmove", e => { if (d && d.on) e.preventDefault(); }, { passive: false });
+    const finish = () => {
+      if (!d) return;
+      const from = d.from, to = d.to, on = d.on;
+      end();
+      if (!on) return;
+      stamp = Date.now();
+      if (to === from) return;
+      setPlaying(false);
+      frames.splice(to, 0, frames.splice(from, 1)[0]);
+      showFrame(to);
+      pushSnap();
+    };
+    box.addEventListener("pointerup", finish);
+    box.addEventListener("pointercancel", end);
+    box.addEventListener("click", e => { if (Date.now() - stamp < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
   // ---- onion skin (prev = red, next = blue) ----
   const tmp = document.createElement("canvas");
   const tctx = tmp.getContext("2d");
   function tinted(img, color) {
     tmp.width = img.width; tmp.height = img.height;
-    tctx.putImageData(img.data ? img : getFlat(img), 0, 0);
+    tctx.putImageData(getFlat(img), 0, 0);
     ShapeEd.paint(tctx, img);
     tctx.globalCompositeOperation = "source-in";
     tctx.fillStyle = color;
@@ -126,11 +167,11 @@
 
   // ---- frames ----
   const frameCount = document.getElementById("frameCount");
-  const blank = () => { const b = ctx.createImageData(cv.width, cv.height); b._ly = {}; return b; };
+  const blank = () => makeFrame(cv.width, cv.height);
   function showFrame(i) {
     const prev = cur;
     cur = i;
-    materializeFrame(frames[cur]);
+    
     loadActive(frames[cur]);
     ShapeEd.load(frames[cur], false);
     frameCount.textContent = (cur + 1) + " / " + frames.length;
@@ -149,7 +190,7 @@
     if (dupLong) { dupLong = false; return; }          // a long press opens the group panel instead
     setPlaying(false);
     const f = frames[cur];
-    const copy = new ImageData(new Uint8ClampedArray(getFlat(f).data), f.width, f.height);
+    const copy = makeFrame(f.width, f.height, Object.assign({}, f._ly));
     ShapeEd.copyTag(f, copy);
     copy._ly = Object.assign({}, f._ly);
     frames.splice(cur + 1, 0, copy);

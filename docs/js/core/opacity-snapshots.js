@@ -99,7 +99,7 @@
     strokeRadius = strokeMarkRadius();
     strokePoints = [];                           // reset stroke points for new stroke
     markStrokePoint(last.x, last.y, strokeRadius);
-    const opv = currentTool === "eraser" ? eraserOpacity : brushOpacity;
+    const opv = currentTool === "eraser" ? eraserOpacity : (brushType === "sketch" ? Math.min(brushOpacity, 70) : brushOpacity);
     const blurPx = currentTool === "brush" ? strokeBlur() : 0;
     if (opv < 100 || blurPx > 0) opStart(currentTool === "eraser", opv / 100, blurPx);
     if (currentTool === "brush") {

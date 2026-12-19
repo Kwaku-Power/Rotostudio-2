@@ -1,7 +1,59 @@
-  function dab(g, type, x, y, p, o) {          // one stamp of a dab-based brush
+  function pencilGrain(ix, iy) {
+    let h = (ix * 374761393 + iy * 668265263) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177 | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+  function vnoise1(t, seed) {
+    const i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f), a = pencilGrain(i, seed), b = pencilGrain(i + 1, seed);
+    return a + (b - a) * s;
+  }
+  function vnoise2(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = pencilGrain(ix, iy), b = pencilGrain(ix + 1, iy), c = pencilGrain(ix, iy + 1), d = pencilGrain(ix + 1, iy + 1);
+    return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+  }
+  function dab(g, type, x, y, p, o, st) {          // one stamp of a dab-based brush
     const R = o.size * o.unit * 0.5;           // brush radius in canvas px
     g.globalCompositeOperation = "source-over";
-    if (type === "airbrush") {                 // soft radial puffs that build up
+    if (type === "pencil") {
+      const s = Math.max(0.15, Math.min(1, p * 1.6));
+      const tp = st ? Math.min(1, 0.35 + (st.n = (st.n || 0) + 1) * 0.1) : 1;
+      const r = R * (0.5 + 0.6 * s) * tp;
+      g.fillStyle = o.color;
+      g.globalAlpha = (0.05 + 0.12 * s) * tp;
+      g.beginPath(); g.arc(x, y, r * 0.7, 0, Math.PI * 2); g.fill();
+      const cell = Math.max(1, Math.round(o.unit * 1.6)), n = Math.max(6, Math.round(r * r * 0.5 + r * 2));
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2, d = r * Math.pow(Math.random(), 0.75);
+        const cx = Math.floor((x + Math.cos(ang) * d) / cell), cy = Math.floor((y + Math.sin(ang) * d) / cell);
+        if (pencilGrain(cx, cy) > 0.3 + 0.62 * s) continue;
+        g.globalAlpha = rnd(0.35, 0.9) * (0.4 + 0.6 * s) * tp;
+        g.fillRect(cx * cell, cy * cell, cell, cell);
+      }
+      g.globalAlpha = 1;
+    } else if (type === "sketch") {
+      const s = Math.max(0.2, Math.min(1, p * 1.4));
+      const u = st ? (st.n = (st.n || 0) + 1) * Math.max(1, R * 0.35) : 999;
+      if (st && !st.seed) st.seed = 1 + Math.floor(Math.random() * 5000);
+      const sp = st && st.v ? Math.min(1, st.v / (R * 4 + 8)) : 0;
+      const taper = Math.min(1, 0.2 + u / (R * 5 + 6));
+      const wob = st ? 0.7 + 0.5 * vnoise1(u / (R * 4 + 8), st.seed) : 1;
+      const r = R * (0.35 + 0.55 * s) * wob * taper * (1 - 0.4 * sp);
+      const light = 1 - 0.35 * sp;
+      const mott = 0.55 + 0.9 * vnoise2(x / Math.max(5, o.unit * 8), y / Math.max(5, o.unit * 8));
+      g.fillStyle = o.color;
+      g.globalAlpha = Math.min(1, (0.16 + 0.32 * s) * light * mott);
+      g.beginPath(); g.arc(x, y, r * 0.75, 0, Math.PI * 2); g.fill();
+      const cell = Math.max(1, Math.round(o.unit * 1.3)), n = Math.max(5, Math.round(r * r * 0.35 + r * 1.6));
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2, d = r * Math.pow(Math.random(), 0.9);
+        const cx = Math.floor((x + Math.cos(ang) * d) / cell), cy = Math.floor((y + Math.sin(ang) * d) / cell);
+        if (pencilGrain(cx, cy) > 0.3 + 0.8 * s * light) continue;
+        g.globalAlpha = Math.min(1, rnd(0.3, 0.8) * (0.35 + 0.65 * s) * light * mott);
+        g.fillRect(cx * cell, cy * cell, cell, cell);
+      }
+      g.globalAlpha = 1;
+    } else if (type === "airbrush") {                 // soft radial puffs that build up
       const r = R * 1.9;
       const grad = g.createRadialGradient(x, y, 0, x, y, r);
       const a = 0.16 * Math.min(1.6, p * 2);
@@ -45,11 +97,11 @@
     }
     const R = o.size * o.unit * 0.5;
     const spacing = Math.max(1, type === "pixel" ? Math.max(1, Math.round(o.size * o.unit * 0.3)) * 0.5 : R * (type === "airbrush" ? 0.22 : 0.35));
-    const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+    const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy); st.v = dist;
     let t = st.carry;                          // distance to the next stamp (keeps spacing even across segments)
     while (t <= dist) {
       const k = dist ? t / dist : 0;
-      dab(g, type, a.x + dx * k, a.y + dy * k, a.p + (b.p - a.p) * k, o);
+      dab(g, type, a.x + dx * k, a.y + dy * k, a.p + (b.p - a.p) * k, o, st);
       t += spacing;
     }
     st.carry = t - dist;
@@ -73,7 +125,7 @@
   renderBrushPreviews();
   // The size slider runs from each brush's true smallest to its true largest (a hairline up to a huge brush).
   // It is spread on a curve so the small sizes are still easy to hit.
-  const BRUSH_RANGE = { pen: [0.5, 500], airbrush: [1, 300], crayon: [1, 300], pixel: [1, 400], spray: [1, 300] };
+  const BRUSH_RANGE = { pen: [0.5, 500], pencil: [1, 120], sketch: [1, 60], airbrush: [1, 300], crayon: [1, 300], pixel: [1, 400], spray: [1, 300] };
   const sizeRangeEl = document.getElementById("sizeRange"), sizeValEl = document.getElementById("sizeVal");
   function brushRange() { return BRUSH_RANGE[brushType] || BRUSH_RANGE.pen; }
   function posToSize(pos) { const r = brushRange(); return r[0] * Math.pow(r[1] / r[0], pos / 1000); }

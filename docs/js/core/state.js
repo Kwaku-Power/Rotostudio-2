@@ -99,6 +99,54 @@
     const v = on ? "block" : "none";
     if (el.style.display !== v) el.style.display = v;
   }
+  const PK_T = 64;
+  let pkScratch = null;
+  function isPacked(d) { return !!d && d._pk === 1; }
+  function packLayer(d) {
+    if (!d || d._pk === 1 || !d.data) return d;
+    const w = d.width, h = d.height, T = PK_T, tw = Math.ceil(w / T), th = Math.ceil(h / T);
+    const u = new Uint32Array(d.data.buffer, d.data.byteOffset, w * h);
+    const tiles = new Array(tw * th);
+    let bytes = 0;
+    for (let ty = 0; ty < th; ty++) {
+      for (let tx = 0; tx < tw; tx++) {
+        const x0 = tx * T, y0 = ty * T, x1 = Math.min(w, x0 + T), y1 = Math.min(h, y0 + T);
+        let used = false;
+        for (let y = y0; y < y1 && !used; y++) {
+          for (let x = y * w + x0, e = y * w + x1; x < e; x++) { if (u[x] !== 0) { used = true; break; } }
+        }
+        if (!used) { tiles[ty * tw + tx] = null; continue; }
+        const rw = (x1 - x0) * 4, t = new Uint8ClampedArray(rw * (y1 - y0));
+        for (let y = y0; y < y1; y++) t.set(d.data.subarray((y * w + x0) * 4, (y * w + x0) * 4 + rw), (y - y0) * rw);
+        tiles[ty * tw + tx] = t;
+        bytes += t.length;
+      }
+    }
+    return { _pk: 1, width: w, height: h, tw: tw, th: th, tiles: tiles, bytes: bytes };
+  }
+  function unpackInto(p, img) {
+    const T = PK_T, w = p.width, out = img.data;
+    out.fill(0);
+    for (let i = 0; i < p.tiles.length; i++) {
+      const t = p.tiles[i];
+      if (!t) continue;
+      const x0 = (i % p.tw) * T, y0 = Math.floor(i / p.tw) * T, rw = Math.min(w - x0, T) * 4, rows = t.length / rw;
+      for (let r = 0; r < rows; r++) out.set(t.subarray(r * rw, (r + 1) * rw), ((y0 + r) * w + x0) * 4);
+    }
+  }
+  function putLayer(c2d, d) {
+    if (!isPacked(d)) { c2d.putImageData(d, 0, 0); return; }
+    if (!pkScratch || pkScratch.width !== d.width || pkScratch.height !== d.height) pkScratch = new ImageData(d.width, d.height);
+    unpackInto(d, pkScratch);
+    c2d.putImageData(pkScratch, 0, 0);
+  }
+  function unpackedCopy(d) {
+    if (!isPacked(d)) return new ImageData(new Uint8ClampedArray(d.data), d.width, d.height);
+    const img = new ImageData(d.width, d.height);
+    unpackInto(d, img);
+    return img;
+  }
+  function packAll(ly) { const o = {}; for (const k in ly) o[k] = packLayer(ly[k]); return o; }
   function composeFrame(ly) {                          // flatten all layers (index 0 = top) into one ImageData
     const w = cv.width, h = cv.height;
     lyFit(lyOut, w, h); lyFit(lyTmp, w, h);
@@ -106,7 +154,7 @@
     for (let i = LY.list.length - 1; i >= 0; i--) {
       const L = LY.list[i], d = ly[L.id];
       if (!d || d.width !== w || d.height !== h) continue;
-      lyTmpX.putImageData(d, 0, 0);
+      putLayer(lyTmpX, d);
       lyOutX.globalAlpha = L.opacity / 100;
       lyOutX.drawImage(lyTmp, 0, 0);
     }
@@ -133,6 +181,7 @@
     }
     return composeFrame((f && f._ly) || {});
   }
+  function makeFrame(w, h, ly) { return { width: w, height: h, data: null, _ly: ly || {} }; }
   function materializeFrame(f) {
     if (f && !f.data) f.data = composeFrame(f._ly || {});
     return f && f.data;
@@ -143,14 +192,13 @@
   }
   function recompose(f) {                              // refresh a frame's flattened image in place (opacity / delete changes)
     if (!f) return;
-    if (f.data) f.data.set(composeFrame(f._ly || {}).data);
-    else f.data = null;                                // inactive frames rebuild on demand
+    f.data = null;                                // inactive frames rebuild on demand
     f._thumb = null; f._ink = undefined;
   }
   function recomposeAll() { frames.forEach(recompose); }
   function stampLayer(target, d, alpha) {
     lyFit(lyTmp, d.width, d.height);
-    lyTmpX.putImageData(d, 0, 0);
+    putLayer(lyTmpX, d);
     target.globalAlpha = alpha;
     target.drawImage(lyTmp, 0, 0);
     target.globalAlpha = 1;
@@ -176,7 +224,7 @@
   function loadActive(f) {                             // put the active layer's pixels on the sheet
     f = f || frames[cur];
     const d = f && f._ly && f._ly[LY.list[LY.active].id];
-    if (d && d.width === cv.width && d.height === cv.height) { ctx.putImageData(d, 0, 0); }
+    if (d && d.width === cv.width && d.height === cv.height) { putLayer(ctx, d); }
     else { ctx.clearRect(0, 0, cv.width, cv.height); }
     refreshStack(f);
   }
