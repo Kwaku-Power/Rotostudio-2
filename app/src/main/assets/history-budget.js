@@ -23,7 +23,7 @@
   var MB = 1024 * 1024;
   var GB = 1024 * MB;
   var STEPS = [50, 100, 200, 400];
-  var FALLBACK_BUDGET = 240 * MB;
+  var FALLBACK_BUDGET = 640 * MB;
 
   function num(v) {
     return (typeof v === "number" && isFinite(v) && v > 0) ? v : 0;
@@ -84,14 +84,12 @@
     for (var i = 0; i < list.length; i++) {
       var f = list[i] && list[i].f;
       if (!f) continue;
-      if (f.data && f.data.data) {
-        add(f.data, (f.data.data && f.data.data.byteLength) || (f.width * f.height * 4));
-      }
+      
       if (f._ly) {
         var ids = Object.keys(f._ly);
         for (var j = 0; j < ids.length; j++) {
           var d = f._ly[ids[j]];
-          if (d) add(d, (d.data && d.data.byteLength) || (d.width * d.height * 4));
+          if (d) add(d, d._pk === 1 ? d.bytes : ((d.data && d.data.byteLength) || (d.width * d.height * 4)));
         }
       }
       if (f._sh) add(f._sh, f._sh.length * 2);

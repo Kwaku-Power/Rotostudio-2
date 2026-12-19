@@ -20,7 +20,7 @@
       f.data.data.length === cv.width * cv.height * 4);
     let img;
     if (canPatch) {
-      const layer = new ImageData(new Uint8ClampedArray(prevLayer.data), cv.width, cv.height);
+      const layer = unpackedCopy(prevLayer);
       blitPatch(layer.data, cv.width, ctx.getImageData(dirty.x, dirty.y, dirty.w, dirty.h), dirty.x, dirty.y);
       ly[activeId] = layer;
       img = new ImageData(new Uint8ClampedArray(f.data.data), cv.width, cv.height);
@@ -29,7 +29,7 @@
       ly[activeId] = ctx.getImageData(0, 0, cv.width, cv.height);
       img = composeFrame(ly);
     }
-    img = { width: cv.width, height: cv.height, data: img, _ly: ly };
+    ly[activeId] = packLayer(ly[activeId]); img = { width: cv.width, height: cv.height, data: img, _ly: ly };
     ShapeEd.tag(img);
     if (f && f._grp) img._grp = f._grp; if (f && f._key) img._key = true; if (f && f._ease) img._ease = f._ease; if (window.autoTween) autoTween(f, img);
     frames[cur] = img; if (f && f !== img) releaseFlat(f);

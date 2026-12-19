@@ -131,8 +131,8 @@
     const w = cv.width, h = cv.height;
     lyFit(gpA, w, h); lyFit(gpB, w, h);
     gpAX.clearRect(0, 0, w, h);
-    if (base && base.width === w && base.height === h) gpAX.putImageData(base, 0, 0);
-    gpBX.putImageData(top, 0, 0);
+    if (base && base.width === w && base.height === h) putLayer(gpAX, base);
+    putLayer(gpBX, top);
     gpAX.drawImage(gpB, 0, 0);
     return gpAX.getImageData(0, 0, w, h);
   }
@@ -180,7 +180,7 @@
       for (let i = 0; i < need; i++) frames.push(blank());
       for (let t = 0; t < r.t; t++) for (let k = 0; k < r.L; k++) {
         const d = frames[r.b + t * r.L + k], src = srcs[k], top = layerOf(src);
-        if (top) { d._ly = Object.assign({}, d._ly); d._ly[lid] = gpLayerOver(d._ly[lid], top); recompose(d); }
+        if (top) { d._ly = Object.assign({}, d._ly); d._ly[lid] = packLayer(gpLayerOver(d._ly[lid], top)); recompose(d); }
         gpShapes(d, src);
       }
     }

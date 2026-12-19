@@ -55,7 +55,7 @@
     const f = frames[cur], d = f && f._ly && f._ly[layer.id];
     if (d && d.width === cv.width && d.height === cv.height) {
       lyFit(lyTmp, d.width, d.height);
-      lyTmpX.putImageData(d, 0, 0);
+      putLayer(lyTmpX, d);
       c.getContext("2d").drawImage(lyTmp, 0, 0, c.width, c.height);
     }
     return c;

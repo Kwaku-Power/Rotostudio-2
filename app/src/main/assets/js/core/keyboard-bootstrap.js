@@ -182,3 +182,27 @@
     window.addEventListener("pointerup", kbPanEnd, true);
     window.addEventListener("pointercancel", kbPanEnd, true);
   })();
+
+;(function () {
+  const acc = {}, cnt = {};
+  const names = ["paintSegment", "opStart", "opShowSeg", "packLayer", "unpackedCopy", "composeStagePatch", "pushSnap"];
+  names.forEach(function (n) {
+    const o = window[n];
+    if (typeof o !== "function") return;
+    window[n] = function () {
+      const t = performance.now();
+      try { return o.apply(this, arguments); }
+      finally { acc[n] = (acc[n] || 0) + performance.now() - t; cnt[n] = (cnt[n] || 0) + 1; }
+    };
+  });
+  const oc = window.commit;
+  window.commit = function () {
+    const t = performance.now();
+    const r = oc.apply(this, arguments);
+    const total = performance.now() - t;
+    const parts = names.filter(function (n) { return cnt[n]; }).map(function (n) { return n + " " + Math.round(acc[n]) + "ms x" + cnt[n]; });
+    status.show("commit " + Math.round(total) + "ms | " + parts.join(" | "), 9000);
+    names.forEach(function (n) { acc[n] = 0; cnt[n] = 0; });
+    return r;
+  };
+})();

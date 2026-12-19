@@ -175,6 +175,6 @@
   })();
 
   // ---- brushes: pen, airbrush, crayon, pixel, spray ----
-  const BRUSH_NAMES = { pen: "Pen", airbrush: "Airbrush", crayon: "Crayon", pixel: "Pixel", spray: "Spray Paint" };
+  const BRUSH_NAMES = { pen: "Pen", pencil: "Pencil", sketch: "Sketch Pencil", airbrush: "Airbrush", crayon: "Crayon", pixel: "Pixel", spray: "Spray Paint" };
   function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
